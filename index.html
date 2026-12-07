@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Availability Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f0f2f5;margin:0;padding:20px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px;max-width:900px;margin:20px auto}
+.card{padding:20px;border-radius:12px;box-shadow:0 0 10px #ccc}
+.available{background:#d4edda;border:2px solid #28a745}
+.not-available{background:#e2e3e5;border:2px solid #888}
+.switch{position:relative;display:inline-block;width:60px;height:34px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:34px;transition:.3s}
+.slider:before{position:absolute;content:"";height:26px;width:26px;left:4px;bottom:4px;background:white;border-radius:50%;transition:.3s}
+input:checked + .slider{background:#28a745}
+input:checked + .slider:before{transform:translateX(26px)}
+#error{color:red;display:none}
+</style>
+</head>
+<body>
+<h1>👥 Team Availability Tracker</h1>
+<h2 id="count">Loading...</h2>
+<p id="error">Server la problem ma! Toggle thirumba maathiten.</p>
+<div class="grid" id="list"></div>
+<script>
+async function load(){
+  let res = await fetch("/members");
+  let members = await res.json();
+  let avail = members.filter(m=>m.available).length;
+  document.getElementById("count").innerText = avail + " / " + members.length + " Available";
+  let html = "";
+  members.forEach(m=>{
+    html += `<div class="card ${m.available?'available':'not-available'}">
+      <h3>${m.name}</h3><p>${m.role}</p>
+      <p>${m.available?'🟢 Available':'⚪ Not Available'}</p>
+      <label class="switch"><input type="checkbox" ${m.available?'checked':''} onchange="toggle(${m.id}, this)"><span class="slider"></span></label>
+    </div>`;
+  });
+  document.getElementById("list").innerHTML = html;
+}
+async function toggle(id, el){
+  let newVal = el.checked;
+  document.getElementById("error").style.display="none";
+  try{
+    let res = await fetch("/members/"+id, {method:"PATCH", headers:{"Content-Type":"application/json"}, body: JSON.stringify({available:newVal})});
+    if(!res.ok) throw new Error("fail");
+    load();
+  }catch(e){
+    el.checked = !newVal;
+    document.getElementById("error").style.display="block";
+  }
+}
+load();
+</script>
+</body>
+</html>
